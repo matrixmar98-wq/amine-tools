@@ -1,0 +1,6 @@
+{
+  "name": "AHMED TOOLS",
+  "description": "منصة أدوات متكاملة تعمل بالكامل داخل المتصفح بالذكاء الاصطناعي المحلي (WebGPU & WASM) لفصل الصوت وإزالة الخلفيات ومعالجة الوسائط بخصوصية تامة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
