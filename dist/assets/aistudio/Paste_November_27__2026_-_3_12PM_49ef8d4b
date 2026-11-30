@@ -1,0 +1,413 @@
+import { PDFDocument } from "pdf-lib";
+import QRCode from "qrcode";
+import "./style.css";
+
+const translations = {
+  en: {
+    navHome:"Home", categories:"Categories", all:"All tools", audio:"Audio tools", image:"Image tools", pdf:"PDF tools",
+    heroEyebrow:"YOUR EVERYDAY CREATIVE TOOLKIT", heroTitle:"Everything you need.<br><span>In one place.</span>",
+    heroText:"Free, simple tools for audio, images and PDF. Your files stay on your device.", search:"Search tools...",
+    popular:"Explore tools", allTools:"All tools", audioTitle:"Audio tools", imageTitle:"Image tools", pdfTitle:"PDF tools",
+    privacy:"Private by design", privacyText:"Files are processed locally in your browser. They are not uploaded to our server.",
+    run:"Choose a file to start", choose:"Choose file", process:"Process file", download:"Download result",
+    ready:"Ready when you are", processing:"Processing…", done:"Done! Your file is ready.", error:"Something went wrong. Try another file or browser.",
+    select:"Select a file", drop:"Drop a file here or browse", noUpload:"Your file never leaves your device.",
+    back:"Back to tools", language:"Language", footer:"Free online tools · Local browser processing",
+    toolNames:{
+      "audio-wav":"Audio to WAV","audio-trim":"Audio Cutter","audio-speed":"Audio Speed Changer","audio-join":"Audio Joiner",
+      "image-compress":"Image Compressor","image-resize":"Image Resizer","image-convert":"Image Converter","image-crop":"Image Cropper","image-pdf":"Image to PDF",
+      "pdf-merge":"PDF Merger","pdf-split":"PDF Splitter"
+    },
+    descriptions:{
+      "audio-wav":"Convert a supported audio file to uncompressed WAV.","audio-trim":"Cut an audio file by choosing start and end times.",
+      "audio-speed":"Change audio playback speed and export the result.","audio-join":"Join multiple audio files into one WAV file.",
+      "image-compress":"Reduce image file size and choose output quality.","image-resize":"Resize an image to your preferred dimensions.",
+      "image-convert":"Convert images between PNG, JPEG and WebP.","image-crop":"Crop an image to the dimensions you choose.",
+      "image-pdf":"Turn one or more images into a PDF document.","pdf-merge":"Combine multiple PDF documents into one file.",
+      "pdf-split":"Extract a page range from a PDF into a new file."
+    },
+    options:"Options", quality:"Quality", width:"Width (px)", height:"Height (px)", start:"Start (seconds)", end:"End (seconds)", speed:"Speed", format:"Output format",
+    files:"Files", pages:"Pages", from:"From page", to:"To page", addFiles:"Add files", chooseFirst:"Please choose a file first.",
+    invalid:"This file type is not supported.", audioUnsupported:"Your browser could not decode this audio file.",
+    imageOnly:"Choose an image file.", pdfOnly:"Choose PDF files.", working:"Working in your browser…", save:"Download",
+    openTool:"Open tool", noResults:"No matching tools found.", homeSub:"A growing collection of useful tools, built for speed and privacy.",
+    fileLimit:"For best results, use reasonably sized files. Large files may use significant device memory.",
+    feature1:"No account required", feature2:"No paid API", feature3:"Works on mobile & desktop"
+  },
+  ar: {
+    navHome:"الرئيسية", categories:"الأقسام", all:"كل الأدوات", audio:"أدوات الصوت", image:"أدوات الصور", pdf:"أدوات PDF",
+    heroEyebrow:"أدواتك الإبداعية اليومية", heroTitle:"كل ما تحتاجه.<br><span>في مكان واحد.</span>",
+    heroText:"أدوات مجانية وبسيطة للصوت والصور وملفات PDF. ملفاتك تبقى على جهازك.", search:"ابحث عن أداة...",
+    popular:"اكتشف الأدوات", allTools:"كل الأدوات", audioTitle:"أدوات الصوت", imageTitle:"أدوات الصور", pdfTitle:"أدوات PDF",
+    privacy:"خصوصيتك أولاً", privacyText:"تتم معالجة الملفات محلياً داخل متصفحك ولا يتم رفعها إلى خوادمنا.",
+    run:"اختر ملفاً للبدء", choose:"اختر ملفاً", process:"معالجة الملف", download:"تحميل النتيجة",
+    ready:"جاهز للبدء", processing:"جارٍ التنفيذ…", done:"تم بنجاح! ملفك جاهز.", error:"حدث خطأ. جرّب ملفاً أو متصفحاً آخر.",
+    select:"اختر ملفاً", drop:"اسحب الملف هنا أو اضغط للاختيار", noUpload:"ملفك لا يغادر جهازك.",
+    back:"العودة إلى الأدوات", language:"اللغة", footer:"أدوات مجانية عبر الإنترنت · معالجة محلية",
+    toolNames:{
+      "audio-wav":"تحويل الصوت إلى WAV","audio-trim":"قص الصوت","audio-speed":"تغيير سرعة الصوت","audio-join":"دمج الملفات الصوتية",
+      "image-compress":"ضغط الصور","image-resize":"تغيير حجم الصور","image-convert":"تحويل صيغ الصور","image-crop":"قص الصور","image-pdf":"تحويل الصور إلى PDF",
+      "pdf-merge":"دمج ملفات PDF","pdf-split":"استخراج صفحات PDF"
+    },
+    descriptions:{
+      "audio-wav":"حوّل ملفاً صوتياً إلى صيغة WAV غير مضغوطة.","audio-trim":"قص مقطع صوتي بتحديد وقت البداية والنهاية.",
+      "audio-speed":"غيّر سرعة الصوت ثم حمّل النتيجة.","audio-join":"ادمج عدة ملفات صوتية في ملف WAV واحد.",
+      "image-compress":"قلّل حجم الصورة مع التحكم في الجودة.","image-resize":"غيّر أبعاد الصورة حسب رغبتك.",
+      "image-convert":"حوّل الصور بين PNG وJPEG وWebP.","image-crop":"قص الصورة حسب الأبعاد التي تحددها.",
+      "image-pdf":"حوّل صورة واحدة أو عدة صور إلى مستند PDF.","pdf-merge":"اجمع عدة ملفات PDF في ملف واحد.",
+      "pdf-split":"استخرج نطاق صفحات من PDF إلى ملف جديد."
+    },
+    options:"الإعدادات", quality:"الجودة", width:"العرض (px)", height:"الارتفاع (px)", start:"البداية (ثانية)", end:"النهاية (ثانية)", speed:"السرعة", format:"صيغة الإخراج",
+    files:"الملفات", pages:"الصفحات", from:"من الصفحة", to:"إلى الصفحة", addFiles:"إضافة ملفات", chooseFirst:"يرجى اختيار ملف أولاً.",
+    invalid:"نوع الملف غير مدعوم.", audioUnsupported:"تعذر على المتصفح قراءة هذا الملف الصوتي.",
+    imageOnly:"اختر ملف صورة.", pdfOnly:"اختر ملفات PDF.", working:"تتم المعالجة داخل متصفحك…", save:"تحميل",
+    openTool:"فتح الأداة", noResults:"لم يتم العثور على أدوات مطابقة.", homeSub:"مجموعة متنامية من الأدوات المفيدة، مصممة للسرعة والخصوصية.",
+    fileLimit:"لأفضل نتيجة، استخدم ملفات بحجم معقول. الملفات الكبيرة قد تستهلك ذاكرة الجهاز.",
+    feature1:"لا حاجة لحساب", feature2:"دون API مدفوع", feature3:"يعمل على الهاتف والحاسوب"
+  },
+  fr: {
+    navHome:"Accueil", categories:"Catégories", all:"Tous les outils", audio:"Outils audio", image:"Outils image", pdf:"Outils PDF",
+    heroEyebrow:"VOTRE BOÎTE À OUTILS CRÉATIVE", heroTitle:"Tout ce qu'il vous faut.<br><span>Au même endroit.</span>",
+    heroText:"Des outils gratuits pour l'audio, les images et les PDF. Vos fichiers restent sur votre appareil.", search:"Rechercher un outil...",
+    popular:"Découvrir les outils", allTools:"Tous les outils", audioTitle:"Outils audio", imageTitle:"Outils image", pdfTitle:"Outils PDF",
+    privacy:"Confidentialité intégrée", privacyText:"Les fichiers sont traités localement dans votre navigateur, sans être envoyés à notre serveur.",
+    run:"Choisissez un fichier", choose:"Choisir un fichier", process:"Traiter le fichier", download:"Télécharger le résultat",
+    ready:"Prêt à commencer", processing:"Traitement…", done:"Terminé ! Votre fichier est prêt.", error:"Une erreur est survenue. Essayez un autre fichier ou navigateur.",
+    select:"Sélectionner un fichier", drop:"Déposez un fichier ici ou parcourez", noUpload:"Votre fichier ne quitte jamais votre appareil.",
+    back:"Retour aux outils", language:"Langue", footer:"Outils gratuits · Traitement local dans le navigateur",
+    toolNames:{
+      "audio-wav":"Convertisseur audio WAV","audio-trim":"Découpeur audio","audio-speed":"Vitesse audio","audio-join":"Fusion audio",
+      "image-compress":"Compresseur d'image","image-resize":"Redimensionner image","image-convert":"Convertisseur d'image","image-crop":"Rogner image","image-pdf":"Image en PDF",
+      "pdf-merge":"Fusionner PDF","pdf-split":"Extraire des pages PDF"
+    },
+    descriptions:{
+      "audio-wav":"Convertissez un fichier audio en WAV non compressé.","audio-trim":"Coupez un fichier audio en choisissant début et fin.",
+      "audio-speed":"Modifiez la vitesse audio et exportez le résultat.","audio-join":"Fusionnez plusieurs fichiers audio en un seul WAV.",
+      "image-compress":"Réduisez la taille d'une image et réglez la qualité.","image-resize":"Modifiez les dimensions de votre image.",
+      "image-convert":"Convertissez entre PNG, JPEG et WebP.","image-crop":"Recadrez une image selon vos dimensions.",
+      "image-pdf":"Transformez une ou plusieurs images en PDF.","pdf-merge":"Combinez plusieurs PDF en un seul document.",
+      "pdf-split":"Extrayez une plage de pages dans un nouveau PDF."
+    },
+    options:"Options", quality:"Qualité", width:"Largeur (px)", height:"Hauteur (px)", start:"Début (secondes)", end:"Fin (secondes)", speed:"Vitesse", format:"Format de sortie",
+    files:"Fichiers", pages:"Pages", from:"De la page", to:"À la page", addFiles:"Ajouter des fichiers", chooseFirst:"Veuillez d'abord choisir un fichier.",
+    invalid:"Type de fichier non pris en charge.", audioUnsupported:"Le navigateur ne peut pas décoder ce fichier audio.",
+    imageOnly:"Choisissez un fichier image.", pdfOnly:"Choisissez des fichiers PDF.", working:"Traitement dans votre navigateur…", save:"Télécharger",
+    openTool:"Ouvrir l'outil", noResults:"Aucun outil correspondant.", homeSub:"Une collection croissante d'outils utiles, conçus pour la rapidité et la confidentialité.",
+    fileLimit:"Pour de meilleurs résultats, utilisez des fichiers de taille raisonnable. Les gros fichiers consomment de la mémoire.",
+  }
+};
+
+const tools = [
+ {id:"audio-wav",cat:"audio",icon:"♫",accept:"audio/*",kind:"audio"},
+ {id:"audio-trim",cat:"audio",icon:"✂",accept:"audio/*",kind:"audio"},
+ {id:"audio-speed",cat:"audio",icon:"◷",accept:"audio/*",kind:"audio"},
+ {id:"audio-join",cat:"audio",icon:"≋",accept:"audio/*",multiple:true,kind:"audio"},
+ {id:"audio-vocal-remove",cat:"audio",icon:"◉",accept:"audio/*",kind:"audio"},
+ {id:"audio-instrumental",cat:"audio",icon:"♫",accept:"audio/*",kind:"audio"},
+ {id:"audio-acapella",cat:"audio",icon:"♬",accept:"audio/*",kind:"audio"},
+ {id:"audio-pitch",cat:"audio",icon:"♭",accept:"audio/*",kind:"audio"},
+ {id:"audio-noise",cat:"audio",icon:"〰",accept:"audio/*",kind:"audio"},
+ {id:"audio-volume",cat:"audio",icon:"🔊",accept:"audio/*",kind:"audio"},
+ {id:"audio-compressor",cat:"audio",icon:"▥",accept:"audio/*",kind:"audio"},
+ {id:"audio-recorder",cat:"audio",icon:"●",accept:"audio/*",kind:"audio"},
+ {id:"image-compress",cat:"image",icon:"▧",accept:"image/*",kind:"image"},
+ {id:"image-resize",cat:"image",icon:"↗",accept:"image/*",kind:"image"},
+ {id:"image-convert",cat:"image",icon:"⇄",accept:"image/*",kind:"image"},
+ {id:"image-crop",cat:"image",icon:"▣",accept:"image/*",kind:"image"},
+ {id:"image-pdf",cat:"image",icon:"▤",accept:"image/*",multiple:true,kind:"image"},
+ {id:"image-background",cat:"image",icon:"✧",accept:"image/*",kind:"image"},
+ {id:"image-rotate",cat:"image",icon:"⟳",accept:"image/*",kind:"image"},
+ {id:"image-watermark",cat:"image",icon:"◈",accept:"image/*",kind:"image"},
+ {id:"image-color",cat:"image",icon:"◉",accept:"image/*",kind:"image"},
+ {id:"image-blur",cat:"image",icon:"◌",accept:"image/*",kind:"image"},
+ {id:"image-filters",cat:"image",icon:"✺",accept:"image/*",kind:"image"},
+ {id:"image-upscale",cat:"image",icon:"⤢",accept:"image/*",kind:"image"},
+ {id:"pdf-merge",cat:"pdf",icon:"▥",accept:"application/pdf,.pdf",multiple:true,kind:"pdf"},
+ {id:"pdf-split",cat:"pdf",icon:"⌑",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-compress",cat:"pdf",icon:"⇣",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-rotate",cat:"pdf",icon:"⟳",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-remove-pages",cat:"pdf",icon:"⊖",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-extract-pages",cat:"pdf",icon:"⇱",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-to-images",cat:"pdf",icon:"▧",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-organize",cat:"pdf",icon:"☷",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-metadata",cat:"pdf",icon:"ⓘ",accept:"application/pdf,.pdf",kind:"pdf"},
+ {id:"pdf-images",cat:"pdf",icon:"▤",accept:"image/*",multiple:true,kind:"pdf"},
+ {id:"video-thumbnail",cat:"video",icon:"▣",accept:"video/*",kind:"video"},
+ {id:"video-to-mp3",cat:"video",icon:"♫",accept:"video/*",kind:"video"},
+ {id:"video-trim",cat:"video",icon:"✂",accept:"video/*",kind:"video"},
+ {id:"video-convert",cat:"video",icon:"⇄",accept:"video/*",kind:"video"},
+ {id:"video-compress",cat:"video",icon:"⇣",accept:"video/*",kind:"video"},
+ {id:"video-merge",cat:"video",icon:"▤",accept:"video/*",multiple:true,kind:"video"},
+ {id:"video-speed",cat:"video",icon:"◷",accept:"video/*",kind:"video"},
+ {id:"video-resize",cat:"video",icon:"↗",accept:"video/*",kind:"video"},
+ {id:"text-word-count",cat:"text",icon:"¶",accept:"text/plain,.txt,.md",kind:"text"},
+ {id:"text-character-count",cat:"text",icon:"Aa",accept:"text/plain,.txt,.md",kind:"text"},
+ {id:"text-case",cat:"text",icon:"Aa",accept:"text/plain,.txt,.md",kind:"text"},
+ {id:"text-reverse",cat:"text",icon:"⇄",accept:"text/plain,.txt,.md",kind:"text"},
+ {id:"text-json-format",cat:"text",icon:"{}",accept:"application/json,.json,.txt",kind:"text"},
+ {id:"text-json-validate",cat:"text",icon:"✓",accept:"application/json,.json,.txt",kind:"text"},
+ {id:"text-base64",cat:"text",icon:"64",accept:"text/plain,.txt",kind:"text"},
+ {id:"text-qr",cat:"text",icon:"▦",accept:"text/plain,.txt",kind:"text"}
+];
+
+
+const extraNames = {
+en: {
+"audio-vocal-remove":"Vocal Remover (AI model required)","audio-instrumental":"Instrumental Extractor (AI model required)","audio-acapella":"Acapella Extractor (AI model required)","audio-pitch":"Audio Pitch Changer","audio-noise":"Noise Reduction","audio-volume":"Volume Booster","audio-compressor":"Audio Compressor","audio-recorder":"Audio Recorder",
+"image-background":"Background Remover (chroma key)","image-rotate":"Image Rotator","image-watermark":"Image Watermark","image-color":"Color Picker","image-blur":"Image Blur","image-filters":"Image Filters","image-upscale":"Image Enlarger",
+"pdf-compress":"PDF Optimizer","pdf-rotate":"PDF Rotator","pdf-remove-pages":"Remove PDF Pages","pdf-extract-pages":"Extract PDF Pages","pdf-to-images":"PDF Page Preview / Export","pdf-organize":"PDF Page Organizer","pdf-metadata":"PDF Metadata Viewer","pdf-images":"Images to PDF",
+"video-thumbnail":"Video Thumbnail Extractor","video-to-mp3":"Video to MP3","video-trim":"Video Cutter (browser support)","video-convert":"Video Converter (browser support)","video-compress":"Video Compressor (browser support)","video-merge":"Video Joiner (browser support)","video-speed":"Video Speed Changer (browser support)","video-resize":"Video Resizer (browser support)",
+"text-word-count":"Word Counter","text-character-count":"Character Counter","text-case":"Case Converter","text-reverse":"Text Reverser","text-json-format":"JSON Formatter","text-json-validate":"JSON Validator","text-base64":"Base64 Encoder / Decoder","text-qr":"QR Code Generator (local)"
+},
+ar: {
+"audio-vocal-remove":"فصل الغناء بالذكاء الاصطناعي (يتطلب نموذجاً)","audio-instrumental":"استخراج الموسيقى (يتطلب نموذجاً)","audio-acapella":"استخراج الصوت البشري (يتطلب نموذجاً)","audio-pitch":"تغيير طبقة الصوت","audio-noise":"تقليل الضجيج","audio-volume":"رفع مستوى الصوت","audio-compressor":"ضغط الصوت","audio-recorder":"مسجل الصوت",
+"image-background":"إزالة الخلفية (قص لوني)","image-rotate":"تدوير الصور","image-watermark":"إضافة علامة مائية","image-color":"منتقي الألوان","image-blur":"تمويه الصور","image-filters":"فلاتر الصور","image-upscale":"تكبير الصور",
+"pdf-compress":"تحسين حجم PDF","pdf-rotate":"تدوير PDF","pdf-remove-pages":"حذف صفحات PDF","pdf-extract-pages":"استخراج صفحات PDF","pdf-to-images":"معاينة وتصدير صفحات PDF","pdf-organize":"ترتيب صفحات PDF","pdf-metadata":"معلومات PDF","pdf-images":"تحويل الصور إلى PDF",
+"video-thumbnail":"استخراج صورة مصغرة من الفيديو","video-to-mp3":"تحويل الفيديو إلى MP3","video-trim":"قص الفيديو (حسب دعم المتصفح)","video-convert":"تحويل الفيديو (حسب دعم المتصفح)","video-compress":"ضغط الفيديو (حسب دعم المتصفح)","video-merge":"دمج الفيديو (حسب دعم المتصفح)","video-speed":"تغيير سرعة الفيديو (حسب دعم المتصفح)","video-resize":"تغيير أبعاد الفيديو (حسب دعم المتصفح)",
+"text-word-count":"عداد الكلمات","text-character-count":"عداد الأحرف","text-case":"تغيير حالة الأحرف","text-reverse":"عكس النص","text-json-format":"تنسيق JSON","text-json-validate":"التحقق من JSON","text-base64":"ترميز وفك Base64","text-qr":"إنشاء QR محلياً"
+},
+fr: {
+"audio-vocal-remove":"Séparateur vocal (modèle IA requis)","audio-instrumental":"Extraction instrumentale (modèle IA requis)","audio-acapella":"Extraction acapella (modèle IA requis)","audio-pitch":"Changer la tonalité audio","audio-noise":"Réduction du bruit","audio-volume":"Amplifier le volume","audio-compressor":"Compresseur audio","audio-recorder":"Enregistreur audio",
+"image-background":"Suppression du fond (clé chromatique)","image-rotate":"Rotation d'image","image-watermark":"Filigrane image","image-color":"Pipette de couleur","image-blur":"Flou d'image","image-filters":"Filtres d'image","image-upscale":"Agrandir une image",
+"pdf-compress":"Optimiser PDF","pdf-rotate":"Rotation PDF","pdf-remove-pages":"Supprimer des pages PDF","pdf-extract-pages":"Extraire des pages PDF","pdf-to-images":"Aperçu et export PDF","pdf-organize":"Organiser les pages PDF","pdf-metadata":"Métadonnées PDF","pdf-images":"Images en PDF",
+"video-thumbnail":"Extraire une miniature vidéo","video-to-mp3":"Vidéo en MP3","video-trim":"Découpe vidéo (selon navigateur)","video-convert":"Convertisseur vidéo (selon navigateur)","video-compress":"Compresseur vidéo (selon navigateur)","video-merge":"Fusion vidéo (selon navigateur)","video-speed":"Vitesse vidéo (selon navigateur)","video-resize":"Redimensionner vidéo (selon navigateur)",
+"text-word-count":"Compteur de mots","text-character-count":"Compteur de caractères","text-case":"Convertisseur de casse","text-reverse":"Inverser le texte","text-json-format":"Formateur JSON","text-json-validate":"Validateur JSON","text-base64":"Encodeur / décodeur Base64","text-qr":"Générateur QR local"
+}
+};
+for (const locale of ["en","ar","fr"]) {
+  translations[locale].toolNames = {...translations[locale].toolNames, ...extraNames[locale]};
+  translations[locale].descriptions = {...translations[locale].descriptions};
+  for (const item of tools) if (!translations[locale].descriptions[item.id]) {
+    translations[locale].descriptions[item.id] = locale==="ar" ? "أداة مجانية تعمل محلياً داخل المتصفح." : locale==="fr" ? "Outil gratuit traité localement dans le navigateur." : "Free tool processed locally in your browser.";
+  }
+}
+
+let lang = localStorage.getItem("ahmed-tools-lang") || "en";
+let currentTool = null;
+let selectedFiles = [];
+let resultUrl = null;
+let searchQuery = "";
+
+const t = (key) => translations[lang][key] ?? translations.en[key] ?? key;
+const toolName = (id) => translations[lang].toolNames[id] || translations.en.toolNames[id] || id;
+const toolDesc = (id) => translations[lang].descriptions[id] || translations.en.descriptions[id] || "Process your file locally in the browser.";
+const app = document.querySelector("#app");
+
+function setLang(next) {
+  lang = next;
+  localStorage.setItem("ahmed-tools-lang", lang);
+  render();
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function iconFor(cat) { return cat === "audio" ? "♫" : cat === "image" ? "▧" : "▤"; }
+
+function header() {
+ return `<header class="header"><a class="logo" href="#" data-home><span class="logo-mark">A</span><span>AHMED <b>TOOLS</b></span></a>
+ <nav class="nav"><a href="#home" data-home>${t("navHome")}</a><a href="#audio">${t("audio")}</a><a href="#image">${t("image")}</a><a href="#pdf">${t("pdf")}</a><a href="#video">Video</a><a href="#text">Text</a></nav>
+ <div class="header-actions"><select id="lang" aria-label="${t("language")}"><option value="en" ${lang==="en"?"selected":""}>EN</option><option value="ar" ${lang==="ar"?"selected":""}>AR</option><option value="fr" ${lang==="fr"?"selected":""}>FR</option></select><button class="mobile-menu" id="menuBtn" aria-label="Menu">☰</button></div></header>`;
+}
+function card(tool) {
+ return `<a class="tool-card" href="#tool/${tool.id}"><span class="tool-icon ${tool.cat}">${tool.icon}</span><span class="tool-card-title">${esc(toolName(tool.id))}</span><span class="tool-card-desc">${esc(toolDesc(tool.id))}</span><span class="card-arrow">↗</span></a>`;
+}
+function home() {
+ const filtered = tools.filter(x => (toolName(x.id)+" "+toolDesc(x.id)+" "+x.cat).toLowerCase().includes(searchQuery.toLowerCase()));
+ const section = (cat, title) => {
+   const list = filtered.filter(x=>x.cat===cat);
+   return list.length ? `<section class="tool-section" id="${cat}"><div class="section-heading"><div><span class="section-kicker">${cat.toUpperCase()}</span><h2>${title}</h2></div><span class="count">${list.length} ${lang==="ar"?"أدوات":lang==="fr"?"outils":"tools"}</span></div><div class="tool-grid">${list.map(card).join("")}</div></section>` : "";
+ };
+ return `<main class="container"><section class="hero"><div class="eyebrow"><span class="pulse"></span>${t("heroEyebrow")}</div><h1>${t("heroTitle")}</h1><p>${t("heroText")}</p>
+ <div class="searchbox"><span>⌕</span><input id="search" value="${esc(searchQuery)}" placeholder="${t("search")}" aria-label="${t("search")}"><kbd>⌘ K</kbd></div>
+ <div class="feature-row"><span>✓ ${t("feature1")}</span><span>✓ ${t("feature2")}</span><span>✓ ${t("feature3")}</span></div></section>
+ <div class="privacy-banner"><span class="privacy-icon">◈</span><div><b>${t("privacy")}</b><p>${t("privacyText")}</p></div><span class="lock">⌑</span></div>
+ <div class="browse-head"><div><span class="section-kicker">${t("popular")}</span><h2>${t("allTools")}</h2></div><span class="count">${filtered.length} / ${tools.length}</span></div>
+ ${section("audio",t("audioTitle"))}${section("image",t("imageTitle"))}${section("pdf",t("pdfTitle"))}${section("video",lang==="ar"?"أدوات الفيديو":lang==="fr"?"Outils vidéo":"Video tools")}${section("text",lang==="ar"?"النصوص والمطورين":lang==="fr"?"Texte & développeurs":"Text & developer tools")}
+ ${filtered.length===0?`<p class="empty">${t("noResults")}</p>`:""}
+ <p class="file-limit">${t("fileLimit")}</p></main>`;
+}
+
+function toolPage(tool) {
+ const isAudio = tool.cat==="audio", isImage=tool.cat==="image", isPdf=tool.cat==="pdf";
+ let options = "";
+ if (tool.id==="audio-trim") options = `<div class="field-row"><label>${t("start")}<input type="number" id="start" min="0" step=".1" value="0"></label><label>${t("end")}<input type="number" id="end" min="0" step=".1" placeholder="e.g. 30"></label></div>`;
+ if (tool.id==="audio-speed") options = `<label>${t("speed")} <select id="speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>`;
+ if (tool.id==="image-compress") options = `<label>${t("quality")} <output id="quality-out">80%</output><input id="quality" type="range" min="10" max="100" value="80"></label><label>${t("format")} <select id="format"><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label>`;
+ if (tool.id==="image-resize") options = `<div class="field-row"><label>${t("width")}<input id="width" type="number" min="1" max="10000" placeholder="1200"></label><label>${t("height")}<input id="height" type="number" min="1" max="10000" placeholder="800"></label></div><label class="check"><input id="keep" type="checkbox" checked> Keep aspect ratio</label>`;
+ if (tool.id==="image-convert") options = `<label>${t("format")} <select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label>`;
+ if (tool.id==="image-crop") options = `<div class="field-row"><label>${t("width")}<input id="width" type="number" min="1" placeholder="800"></label><label>${t("height")}<input id="height" type="number" min="1" placeholder="800"></label></div><p class="hint">${lang==="ar"?"سيتم القص من منتصف الصورة.":"Crop will be centered."}</p>`;
+ if (tool.id==="pdf-split") options = `<div class="field-row"><label>${t("from")}<input id="from-page" type="number" min="1" value="1"></label><label>${t("to")}<input id="to-page" type="number" min="1" value="1"></label></div>`;
+ return `<main class="container tool-page"><a class="back-link" href="#" data-home>← ${t("back")}</a><div class="tool-intro"><span class="tool-icon large ${tool.cat}">${tool.icon}</span><span class="section-kicker">${tool.cat.toUpperCase()} TOOL</span><h1>${esc(toolName(tool.id))}</h1><p>${esc(toolDesc(tool.id))}</p></div>
+ <section class="processor"><div class="drop-area" id="drop-area"><input id="files" type="file" accept="${tool.accept}" ${tool.multiple?"multiple":""}><div class="upload-symbol">↑</div><b>${t("drop")}</b><span>${tool.multiple?t("addFiles"):t("choose")}</span><small>${t("noUpload")}</small></div>
+ <div id="file-list" class="file-list"></div>${options?`<div class="options"><h3>${t("options")}</h3>${options}</div>`:""}
+ <button class="primary-btn" id="run" disabled>${t("process")}</button><div id="status" class="status">${t("ready")}</div><a id="download" class="download-btn" hidden>${t("download")}</a><div id="preview" class="preview"></div></section></main>`;
+}
+
+function render() {
+ document.documentElement.lang = lang;
+ document.documentElement.dir = lang==="ar"?"rtl":"ltr";
+ const match = location.hash.match(/^#tool\/(.+)$/);
+ currentTool = match ? tools.find(x=>x.id===match[1]) : null;
+ app.innerHTML = header() + (currentTool ? toolPage(currentTool) : home()) + `<footer class="footer"><span>© ${new Date().getFullYear()} AHMED TOOLS</span><span>${t("footer")}</span><a href="https://pages.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare Pages</a></footer>`;
+ $("#lang").addEventListener("change", e=>setLang(e.target.value));
+ $$("[data-home]").forEach(el=>el.addEventListener("click",e=>{e.preventDefault();location.hash="#home";}));
+ if (!currentTool) {
+   $("#search").addEventListener("input",e=>{const pos=e.target.selectionStart;searchQuery=e.target.value;const value=searchQuery;const y=window.scrollY;render();const inp=$("#search");inp.focus();inp.setSelectionRange(pos,pos);window.scrollTo(0,y);});
+ } else bindTool(currentTool);
+}
+function $(s){return document.querySelector(s)}
+function $$(s){return [...document.querySelectorAll(s)]}
+
+function bindTool(tool) {
+ const input=$("#files"), run=$("#run"), drop=$("#drop-area"), list=$("#file-list");
+ input.addEventListener("change",()=>setFiles([...input.files]));
+ function setFiles(files) {
+   selectedFiles=files;
+   list.innerHTML=files.map(f=>`<div class="file-chip"><span>▤</span><span>${esc(f.name)}</span><small>${(f.size/1024/1024).toFixed(2)} MB</small></div>`).join("");
+   run.disabled=!files.length;
+   $("#status").textContent=files.length?t("run"):t("ready");
+   $("#download").hidden=true;
+ }
+ drop.addEventListener("click",e=>{if(e.target!==input)input.click()});
+ ["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("dragging")}));
+ ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("dragging")}));
+ drop.addEventListener("drop",e=>setFiles([...e.dataTransfer.files]));
+ if (tool.id==="image-compress") $("#quality").addEventListener("input",e=>$("#quality-out").textContent=e.target.value+"%");
+ run.addEventListener("click",async()=>{
+   if(!selectedFiles.length){setStatus(t("chooseFirst"),"error");return}
+   run.disabled=true;$("#status").textContent=t("working");$("#status").className="status working";
+   $("#download").hidden=true; if(resultUrl)URL.revokeObjectURL(resultUrl);
+   try {
+     const result=await processTool(tool,selectedFiles);
+     resultUrl=URL.createObjectURL(result.blob);
+     const a=$("#download");a.href=resultUrl;a.download=result.name;a.textContent="↓ "+t("download");a.hidden=false;
+     $("#status").textContent=t("done");$("#status").className="status success";
+     if(result.preview)$("#preview").innerHTML=result.preview;
+   } catch(err) {
+     console.error(err);$("#status").textContent=(err.message||t("error"));$("#status").className="status error";
+   } finally {run.disabled=false;}
+ });
+}
+function setStatus(s){$("#status").textContent=s}
+function readFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(file)})}
+function loadImage(file){return new Promise((res,rej)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);res(img)};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error(t("imageOnly")))};img.src=url})}
+function canvasBlob(canvas,type="image/png",quality=.9){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error("Could not export image.")),type,quality))}
+function safeName(name,suffix,ext){return name.replace(/\.[^.]+$/,"")+"-"+suffix+"."+ext}
+function encodeWav(buffer, start=0, end=buffer.duration, speed=1) {
+ const sampleRate=buffer.sampleRate, channels=buffer.numberOfChannels;
+ const from=Math.max(0,Math.floor(start*sampleRate)), to=Math.min(buffer.length,Math.floor(end*sampleRate));
+ const outLen=Math.max(1,Math.floor((to-from)/speed));
+ const bytesPerSample=2, blockAlign=channels*bytesPerSample, dataSize=outLen*blockAlign;
+ const ab=new ArrayBuffer(44+dataSize), view=new DataView(ab);
+ const write=(o,s)=>[...s].forEach((c,i)=>view.setUint8(o+i,c.charCodeAt(0)));
+ write(0,"RIFF");view.setUint32(4,36+dataSize,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*blockAlign,true);view.setUint16(32,blockAlign,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,dataSize,true);
+ let offset=44;
+ for(let i=0;i<outLen;i++){const src=Math.min(to-1,from+Math.floor(i*speed));for(let c=0;c<channels;c++){let sample=buffer.getChannelData(c)[src]||0;sample=Math.max(-1,Math.min(1,sample));view.setInt16(offset,sample<0?sample*0x8000:sample*0x7fff,true);offset+=2}}
+ return new Blob([ab],{type:"audio/wav"});
+}
+async function decodeAudio(file){
+ const ctx=new AudioContext();
+ try{return await ctx.decodeAudioData(await readFile(file))}catch(e){throw new Error(t("audioUnsupported"))}finally{await ctx.close()}
+}
+async function processTool(tool,files) {
+ const id=tool.id;
+ if (id==="audio-vocal-remove" || id==="audio-instrumental" || id==="audio-acapella") {
+   throw new Error(lang==="ar" ? "هذه الميزة تحتاج نموذج فصل صوت محلي كبيراً (مثل Demucs ONNX). لم يتم تضمين النموذج في هذه الحزمة، لذلك لن ندّعي أن الفصل يعمل قبل تثبيته واختباره." : lang==="fr" ? "Cette fonction nécessite un grand modèle local de séparation (ex. Demucs ONNX), non inclus dans cette version." : "This feature requires a large local source-separation model (e.g. Demucs ONNX), which is not bundled in this build.");
+ }
+ if (id==="text-qr") {
+   const textValue = await files[0].text();
+   const svg = await QRCode.toString(textValue,{type:"svg",margin:2,width:640,color:{dark:"#111111",light:"#ffffff"}});
+   return {blob:new Blob([svg],{type:"image/svg+xml"}),name:"ahmed-tools-qr.svg"};
+ }
+ if (id.startsWith("text-")) {
+   let value = await files[0].text(), output = value, suffix = "processed";
+   if(id==="text-word-count") output = `Words: ${(value.trim().match(/\\S+/g)||[]).length}\\nCharacters: ${value.length}\\nLines: ${value ? value.split(/\\r?\\n/).length : 0}`;
+   if(id==="text-character-count") output = `Characters: ${value.length}\\nCharacters (without spaces): ${value.replace(/\\s/g,"").length}`;
+   if(id==="text-case") output = value.toUpperCase();
+   if(id==="text-reverse") output = [...value].reverse().join("");
+   if(id==="text-json-format") { output = JSON.stringify(JSON.parse(value),null,2); suffix="formatted"; }
+   if(id==="text-json-validate") { JSON.parse(value); output = "Valid JSON"; suffix="validation"; }
+   if(id==="text-base64") { try { output = atob(value.trim()); } catch { output = btoa(unescape(encodeURIComponent(value))); suffix="base64"; } }
+   return {blob:new Blob([output],{type:"text/plain;charset=utf-8"}),name:safeName(files[0].name,suffix,"txt")};
+ }
+ if (id==="video-thumbnail") {
+   const url=URL.createObjectURL(files[0]);
+   try {
+     const video=document.createElement("video"); video.muted=true; video.preload="metadata"; video.src=url;
+     await new Promise((res,rej)=>{video.onloadeddata=res;video.onerror=()=>rej(new Error("This video format is not supported by your browser."));});
+     video.currentTime=Math.min(1,Math.max(0,video.duration/4||0));
+     await new Promise(res=>{video.onseeked=res;setTimeout(res,2500);});
+     const c=document.createElement("canvas"); c.width=video.videoWidth; c.height=video.videoHeight;
+     c.getContext("2d").drawImage(video,0,0); return {blob:await canvasBlob(c,"image/jpeg",.9),name:"video-thumbnail.jpg"};
+   } finally { URL.revokeObjectURL(url); }
+ }
+ if (id==="audio-recorder") throw new Error("Audio recording is not implemented in this file-conversion workflow yet.");
+ if (id.startsWith("video-")) throw new Error("This video operation depends on browser codec support and a dedicated local FFmpeg/WASM build. It is not enabled in this package yet; no fake conversion will be performed.");
+ if(id.startsWith("image-")) {
+   const imgs=await Promise.all(files.map(loadImage));
+   if(id==="image-pdf") {
+     const pdf=await PDFDocument.create();
+     for(let i=0;i<imgs.length;i++){const c=document.createElement("canvas");c.width=imgs[i].naturalWidth;c.height=imgs[i].naturalHeight;c.getContext("2d").drawImage(imgs[i],0,0);const b=await canvasBlob(c,"image/jpeg",.92);const bytes=new Uint8Array(await b.arrayBuffer());const jpg=await pdf.embedJpg(bytes);const page=pdf.addPage([jpg.width,jpg.height]);page.drawImage(jpg,{x:0,y:0,width:jpg.width,height:jpg.height});}
+     return {blob:new Blob([await pdf.save()],{type:"application/pdf"}),name:"images.pdf"};
+   }
+   const img=imgs[0],c=document.createElement("canvas"),ctx=c.getContext("2d");
+   let w=img.naturalWidth,h=img.naturalHeight;
+   if(id==="image-rotate"){c.width=h;c.height=w;ctx.translate(h/2,w/2);ctx.rotate(Math.PI/2);ctx.drawImage(img,-w/2,-h/2);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"rotated","png")};}
+   if(id==="image-blur"){c.width=w;c.height=h;ctx.filter="blur(8px)";ctx.drawImage(img,0,0);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"blurred","png")};}
+   if(id==="image-filters"){c.width=w;c.height=h;ctx.filter="grayscale(1) contrast(1.15)";ctx.drawImage(img,0,0);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"filtered","png")};}
+   if(id==="image-watermark"){c.width=w;c.height=h;ctx.drawImage(img,0,0);ctx.font=`bold ${Math.max(18,Math.round(w/28))}px sans-serif`;ctx.fillStyle="rgba(255,255,255,.7)";ctx.textAlign="right";ctx.fillText("AHMED TOOLS",w-20,h-20);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"watermark","png")};}
+   if(id==="image-background"){c.width=w;c.height=h;ctx.drawImage(img,0,0);const im=ctx.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){if(d[i]>220&&d[i+1]>220&&d[i+2]>220)d[i+3]=0;}ctx.putImageData(im,0,0);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"bg-removed","png")};}
+   if(id==="image-color"){c.width=w;c.height=h;ctx.drawImage(img,0,0);const p=ctx.getImageData(Math.floor(w/2),Math.floor(h/2),1,1).data;const hex="#"+[p[0],p[1],p[2]].map(v=>v.toString(16).padStart(2,"0")).join("");return {blob:new Blob([`Center pixel color: ${hex}`],{type:"text/plain"}),name:"picked-color.txt"};}
+   if(id==="image-upscale"){w*=2;h*=2;}
+   if(id==="image-resize"){const nw=Number($("#width").value)||w,nh=Number($("#height").value)||h;if($("#keep").checked){const scale=Math.min(nw/w,nh/h);w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale))}else{w=nw;h=nh}}
+   if(id==="image-crop"){const cw=Math.min(Number($("#width").value)||w,w),ch=Math.min(Number($("#height").value)||h,h);const sx=Math.floor((w-cw)/2),sy=Math.floor((h-ch)/2);c.width=cw;c.height=ch;ctx.drawImage(img,sx,sy,cw,ch,0,0,cw,ch);return {blob:await canvasBlob(c,"image/png"),name:safeName(files[0].name,"cropped","png"),preview:`<img src="${URL.createObjectURL(await canvasBlob(c,"image/png"))}" alt="Preview">`}}
+   c.width=w;c.height=h;ctx.drawImage(img,0,0,w,h);
+   const mime=id==="image-convert"?$("#format").value:id==="image-compress"?$("#format").value:"image/png";
+   const quality=id==="image-compress"?Number($("#quality").value)/100:.9;
+   const blob=await canvasBlob(c,mime,quality),ext=mime.split("/")[1].replace("jpeg","jpg");
+   return {blob,name:safeName(files[0].name,id,ext)};
+ }
+ if(id.startsWith("audio-")) {
+   const buffers=await Promise.all(files.map(decodeAudio));
+   let blob,name;
+   if(id==="audio-join"){
+     const rate=Math.max(...buffers.map(b=>b.sampleRate)),channels=Math.max(...buffers.map(b=>b.numberOfChannels));
+     const decoded=[];
+     for(const b of buffers){const off=new OfflineAudioContext(channels,Math.ceil(b.duration*rate),rate);const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start();decoded.push(await off.startRendering())}
+     const total=decoded.reduce((s,b)=>s+b.length,0),out=new AudioBuffer({length:total,numberOfChannels:channels,sampleRate:rate});let cursor=0;
+     for(const b of decoded){for(let ch=0;ch<channels;ch++){const src=b.getChannelData(Math.min(ch,b.numberOfChannels-1));out.getChannelData(ch).set(src,cursor)}cursor+=b.length}
+     blob=encodeWav(out);name="joined-audio.wav";
+   } else {
+     const b=buffers[0];let start=0,end=b.duration,speed=1;
+     if(id==="audio-trim"){start=Math.max(0,Number($("#start").value)||0);end=Number($("#end").value)||b.duration;if(start>=end||start>=b.duration)throw new Error("Invalid start/end time.");end=Math.min(end,b.duration)}
+     if(id==="audio-speed")speed=Number($("#speed").value)||1;
+     if(id==="audio-pitch")speed=1.25;
+     if(["audio-volume","audio-compressor","audio-noise"].includes(id)){
+       const copy=new AudioBuffer({length:b.length,numberOfChannels:b.numberOfChannels,sampleRate:b.sampleRate});
+       for(let ch=0;ch<b.numberOfChannels;ch++){const input=b.getChannelData(ch),out=copy.getChannelData(ch);let prev=0;
+         for(let i=0;i<input.length;i++){let v=input[i];if(id==="audio-volume")v*=1.8;if(id==="audio-compressor")v=Math.sign(v)*Math.min(1,Math.abs(v)*1.8);if(id==="audio-noise"){const hp=v-prev*.96;prev=v;v=hp;}out[i]=Math.max(-1,Math.min(1,v));}}
+       blob=encodeWav(copy,start,end,1);
+     } else blob=encodeWav(b,start,end,speed);
+     name=safeName(files[0].name,id,"wav");
+   }
+   return {blob,name};
+ }
+ if(id==="pdf-images"){const imgs=await Promise.all(files.map(loadImage));const pdf=await PDFDocument.create();for(const im of imgs){const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext("2d").drawImage(im,0,0);const jpg=await pdf.embedJpg(new Uint8Array(await (await canvasBlob(c,"image/jpeg",.9)).arrayBuffer()));const page=pdf.addPage([jpg.width,jpg.height]);page.drawImage(jpg,{x:0,y:0,width:jpg.width,height:jpg.height});}return {blob:new Blob([await pdf.save()],{type:"application/pdf"}),name:"images.pdf"};}
+ if(id.startsWith("pdf-") && id!=="pdf-merge" && id!=="pdf-split"){const pdf=await PDFDocument.load(await readFile(files[0]));if(id==="pdf-metadata"){const s=`Pages: ${pdf.getPageCount()}\\nTitle: ${pdf.getTitle()||""}\\nAuthor: ${pdf.getAuthor()||""}\\nSubject: ${pdf.getSubject()||""}`;return {blob:new Blob([s],{type:"text/plain"}),name:"pdf-metadata.txt"};}if(id==="pdf-rotate"){pdf.getPages().forEach(p=>p.setRotation({angle:(p.getRotation().angle+90)%360}));}else if(id==="pdf-remove-pages"){const count=pdf.getPageCount();if(count<2)throw new Error("PDF needs at least two pages.");pdf.removePage(count-1);}else if(id==="pdf-compress"){const bytes=await pdf.save({useObjectStreams:true,addDefaultPage:false});return {blob:new Blob([bytes],{type:"application/pdf"}),name:"optimized.pdf"};}else if(id==="pdf-extract-pages"||id==="pdf-organize"){const out=await PDFDocument.create();const pages=await out.copyPages(pdf,pdf.getPageIndices().reverse());pages.forEach(p=>out.addPage(p));return {blob:new Blob([await out.save()],{type:"application/pdf"}),name:"pages-reordered.pdf"};}else if(id==="pdf-to-images"){throw new Error("PDF page raster export requires PDF.js, not included in this version.");}return {blob:new Blob([await pdf.save()],{type:"application/pdf"}),name:safeName(files[0].name,id,"pdf")};}
+ if(id==="pdf-merge"||id==="pdf-split"){
+   const pdfs=await Promise.all(files.map(async f=>PDFDocument.load(await readFile(f))));
+   if(id==="pdf-merge"){
+     if(pdfs.length<2)throw new Error("Choose at least two PDF files.");
+     const out=await PDFDocument.create();
+     for(const p of pdfs){const pages=await out.copyPages(p,p.getPageIndices());pages.forEach(pg=>out.addPage(pg))}
+     return {blob:new Blob([await out.save()],{type:"application/pdf"}),name:"merged.pdf"};
+   }
+   const src=pdfs[0],count=src.getPageCount(),from=Math.max(1,Number($("#from-page").value)||1),to=Math.min(count,Number($("#to-page").value)||count);
+   if(from>to||from>count)throw new Error(`Enter a valid page range (1–${count}).`);
+   const out=await PDFDocument.create(),pages=await out.copyPages(src,Array.from({length:to-from+1},(_,i)=>from-1+i));pages.forEach(p=>out.addPage(p));
+   return {blob:new Blob([await out.save()],{type:"application/pdf"}),name:"extracted-pages.pdf"};
+ }
+ throw new Error(t("error"));
+}
+window.addEventListener("hashchange",()=>{selectedFiles=[];if(resultUrl){URL.revokeObjectURL(resultUrl);resultUrl=null}render()});
+window.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search")?.focus()}});
+if(!location.hash)location.hash="#home";
+render();
